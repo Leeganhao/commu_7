@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>(　　　　) — 여백에 대한 인터랙티브 실험</title>
+<style>
+@font-face{font-family:Jibaek;src:url('./Jibaek-120g-beta.otf') format('opentype');font-style:normal;font-weight:120;font-display:swap}
+@font-face{font-family:Jibaek;src:url('./Jibaek-260g-beta.otf') format('opentype');font-style:normal;font-weight:260;font-display:swap}
+@font-face{font-family:Jibaek;src:url('./Jibaek-400g-beta.otf') format('opentype');font-style:normal;font-weight:400;font-display:swap}
+:root{color-scheme:light;--ink:#000;--paper:#fff;--edge:clamp(20px,3.4vw,56px)}
+*{box-sizing:border-box}
+html,body{width:100%;min-height:100%;margin:0}
+html{font-family:Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+body{background:var(--paper);color:var(--ink);overflow:hidden}
+button{font:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px dashed currentColor;outline-offset:6px}
+::selection{background:#000;color:#fff}
+button,svg,canvas{-webkit-tap-highlight-color:transparent}
+.app{--fg:#000;--bg:#fff;position:relative;min-height:100vh;min-height:100svh;background:var(--bg);color:var(--fg);transition:none;overflow:hidden}
+.app.dark{--fg:#fff;--bg:#000}
+.screen{display:none;position:absolute;inset:0;min-height:100%;background:var(--bg);color:var(--fg)}
+.screen.is-active{display:block}
+.footer{position:absolute;z-index:20;bottom:clamp(20px,3vw,32px);left:var(--edge);right:var(--edge);display:flex;align-items:end;justify-content:space-between;gap:20px;pointer-events:none}
+.footer>*{pointer-events:auto}
+.footer-left{min-width:0}
+.counter{font-family:Jibaek,sans-serif;font-size:11px;font-weight:260;letter-spacing:.08em;margin:0 0 12px}
+.instructions{font-size:clamp(11px,1.15vw,13px);font-weight:120;margin:0;line-height:1.65;word-break:keep-all}
+.footer-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.btn{border:1px solid var(--fg);background:var(--bg);color:var(--fg);padding:11px 15px;min-height:42px;font-size:12px;font-weight:260;white-space:nowrap;letter-spacing:-.025em;transition:background .12s,color .12s}
+.btn:hover{background:var(--fg);color:var(--bg)}
+.btn.solid{background:var(--fg);color:var(--bg)}
+.btn.solid:hover{background:var(--bg);color:var(--fg)}
+.btn:disabled{cursor:default;opacity:.45}
+.btn:disabled:hover{background:var(--bg);color:var(--fg)}
+.progress{position:absolute;z-index:19;top:clamp(28px,3.5vw,48px);left:var(--edge);right:var(--edge);display:flex;align-items:center;gap:5px;--fg:#fff;color:#fff;mix-blend-mode:difference;pointer-events:none}
+.progress::before,.progress::after{font-family:Jibaek,sans-serif;font-weight:400;font-size:clamp(20px,2.25vw,28px);line-height:1;flex:0 0 auto;margin:0 7px;transform:translateY(-2px)}
+.progress::before{content:"(";margin-left:0}
+.progress::after{content:")";margin-right:0}
+.progress-piece{height:1px;background:var(--fg);flex:1;position:relative;transform:translateY(-4px)}
+.progress-piece.off{background:transparent;border-bottom:1px dashed var(--fg)}
+#intro{background:#000}
+.intro-white-field{position:absolute;inset:0;background:#fff;pointer-events:none;will-change:background-color}
+.intro-hit{position:absolute;z-index:2;inset:0;cursor:crosshair;touch-action:pan-y}
+.intro-guide{position:absolute;z-index:3;bottom:clamp(28px,6.2vh,68px);left:var(--edge);right:var(--edge);margin:0;text-align:center;font-size:clamp(12px,1.2vw,16px);font-weight:120;letter-spacing:-.025em;line-height:1.65;pointer-events:none;color:#000;mix-blend-mode:normal;word-break:keep-all}
+.intro-line{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:clamp(19px,4.2vw,70px);font-weight:260;letter-spacing:-.07em;white-space:nowrap;user-select:none;pointer-events:none;color:#000;mix-blend-mode:normal}
+.word{position:absolute;top:50%;transform:translate(-50%,-50%);will-change:left,opacity,transform;transition:left 130ms ease-out,color 130ms linear}
+.word.a{left:24%}.word.b{left:76%}
+.word.mid{left:50%;opacity:0;transform:translate(-50%,-50%) scale(.9);transition:opacity 260ms ease-out,transform 160ms ease-out;white-space:nowrap}
+.intro-blank-btn{display:inline;color:inherit;background:none;border:0;padding:0;margin:0;font:inherit;letter-spacing:inherit;line-height:inherit;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;text-decoration:none}
+.intro-blank-btn:hover,.intro-blank-btn:active{text-decoration:none}
+.intro-blank-btn:focus-visible{outline:1px dashed currentColor;outline-offset:5px;text-decoration:none}
+.word.mid:focus-within{opacity:1!important;transform:translate(-50%,-50%) scale(1)!important}
+/* Question / an editable blank inside parentheses */
+.question-content{position:absolute;left:var(--edge);right:var(--edge);top:49%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center}
+.question-heading{font-size:clamp(22px,2.85vw,42px);font-weight:260;letter-spacing:-.065em;line-height:1.55;margin:0;word-break:keep-all;text-wrap:balance}
+.question-description{font-size:clamp(12px,1.18vw,16px);font-weight:120;line-height:1.85;letter-spacing:-.03em;margin:24px 0 0;word-break:keep-all;text-wrap:balance}
+.answer-field{margin-top:clamp(52px,10vh,110px);width:max-content;max-width:100%;display:flex;align-items:center;gap:clamp(10px,1.6vw,24px);color:var(--fg);cursor:text;transition:width 180ms ease-out}
+.answer-paren{font-size:clamp(55px,7vw,96px);font-weight:120;line-height:1;flex:none;user-select:none;pointer-events:none}
+.answer-inner{position:relative;flex:0 1 auto;width:var(--answer-width,56px);min-width:36px;max-width:100%;min-height:clamp(74px,14vh,125px);display:flex;align-items:center;transition:width 180ms ease-out}
+.answer-input{font:260 clamp(18px,2.1vw,29px)/1.5 Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:-.045em;background:none;color:var(--fg);border:0;border-radius:0;outline:none;width:100%;min-width:0;min-height:2.9em;max-height:6em;resize:none;text-align:center;padding:clamp(10px,2vh,22px) 0;caret-color:var(--fg);overflow-y:auto;overflow-wrap:anywhere}
+.answer-input:focus-visible{outline:none}
+.answer-faux-caret{position:absolute;top:50%;left:50%;width:2px;height:clamp(25px,3vw,39px);background:var(--fg);transform:translate(-50%,-50%);pointer-events:none;animation:typing-caret 1.1s steps(1,end) infinite}
+.answer-field:focus-within .answer-faux-caret,.answer-field.has-text .answer-faux-caret{opacity:0;animation:none}
+@keyframes typing-caret{0%,45%{opacity:1}46%,100%{opacity:0}}
+.question-footer{justify-content:flex-end}
+.question-next{width:clamp(68px,6vw,84px);min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:0;font-family:Arial,sans-serif;font-size:25px;line-height:1}
+.question-next span{transform:translateY(-1px)}
+/* Final page / saved interpretations */
+#voices{overflow:hidden}
+.voices-body{position:absolute;top:clamp(112px,12vh,150px);bottom:clamp(105px,14vh,135px);left:var(--edge);right:var(--edge);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--fg) transparent;padding-right:5px}
+.voices-kicker{font-size:11px;font-weight:260;letter-spacing:.09em;margin:0 0 16px}
+.voices-heading{font-size:clamp(28px,4vw,57px);line-height:1.23;letter-spacing:-.055em;font-weight:260;margin:0}
+.voices-summary{margin:15px 0 35px;font-size:clamp(12px,1.1vw,15px);font-weight:120;line-height:1.6}
+.voices-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:13px;align-items:stretch}
+.voice-item{border:1px solid var(--fg);min-height:178px;padding:19px 21px 26px;display:flex;flex-direction:column;gap:24px;transition:background .2s,color .2s;overflow-wrap:anywhere}
+.voice-item:hover{background:var(--fg);color:var(--bg)}
+.voice-num{font:260 11px/1.4 Jibaek,sans-serif;letter-spacing:.06em}
+.voice-words{font-size:clamp(16px,1.7vw,23px);font-weight:260;line-height:1.7;letter-spacing:-.035em;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.voices-empty{border-top:1px solid var(--fg);border-bottom:1px solid var(--fg);min-height:180px;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,1.7vw,20px);font-weight:120;text-align:center;line-height:1.65;padding:30px}
+.voices-footer{align-items:center}
+.voices-detail{font-size:11px;font-weight:120;line-height:1.6;margin:0;max-width:62%}
+
+.stage-label{position:absolute;left:var(--edge);top:clamp(122px,13vw,155px);font-size:clamp(11px,1.1vw,13px);font-weight:120;line-height:1.55}
+.stage-label h1{font-size:clamp(24px,3vw,40px);font-weight:400;letter-spacing:-.055em;line-height:1.2;margin:6px 0 7px}
+.stage-label p{margin:0;max-width:450px;word-break:keep-all}
+.shape-wrap{position:absolute;left:8vw;right:8vw;top:23%;bottom:17%;display:flex;align-items:center;justify-content:center;cursor:crosshair;touch-action:none}
+.shape-wrap svg{width:100%;height:100%;overflow:visible}
+#fixedPath{stroke:#000;stroke-width:4;fill:none;stroke-linecap:square;stroke-linejoin:miter}
+#guessPath{stroke:#000;stroke-width:3.2;fill:none;stroke-dasharray:8 13;stroke-linecap:round;pointer-events:none}
+#guessPath.locked{stroke-dasharray:none;stroke-width:4}
+.shape-help{position:absolute;left:0;right:0;bottom:17%;text-align:center;font-size:clamp(10px,1vw,12px);font-weight:120;pointer-events:none}
+.shape-icon{width:14px;height:14px;display:inline-block;vertical-align:-3px;margin-right:7px;border:1px solid currentColor;border-radius:50%}
+.erosion-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+.erosion-info{position:absolute;z-index:5;top:clamp(125px,13vw,156px);left:var(--edge);right:var(--edge);pointer-events:none}
+.erosion-info h1{font-size:clamp(25px,3vw,40px);font-weight:400;letter-spacing:-.05em;margin:5px 0 9px}
+.erosion-info p{font-size:12px;line-height:1.65;font-weight:120;margin:0}
+.erosion .footer,.erosion .progress,.erosion-info{mix-blend-mode:normal}
+.end-note{position:absolute;left:50%;bottom:clamp(130px,20%,200px);width:calc(100% - 40px);transform:translateX(-50%);font-size:clamp(13px,1.55vw,19px);font-weight:260;text-align:center;letter-spacing:-.025em}
+.end-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(9px,1vw,11px);letter-spacing:.16em;font-weight:120;text-align:center}
+.hud-index{position:absolute;right:var(--edge);top:clamp(122px,13vw,155px);font-size:12px;letter-spacing:.05em;font-weight:260}
+
+/* Chapter 01 — write a word into the blank before the mark appears */
+.typing-screen{background:#fff;color:#000;cursor:text}
+.typing-stage{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;min-height:110px;padding:0 var(--edge)}
+.typing-entry{position:relative;min-width:190px;min-height:96px;display:flex;align-items:center;justify-content:center;cursor:text;gap:3px}
+.typing-letters{font:260 clamp(36px,5vw,74px)/1.3 Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:-.065em;white-space:pre;pointer-events:none}
+.typing-caret{display:block;width:clamp(11px,1.25vw,17px);height:clamp(43px,5.5vw,76px);background:#000;border:0;flex:none;pointer-events:none;animation:typing-square-blink 1s steps(1,end) infinite}
+@keyframes typing-square-blink{0%,48%{opacity:1}49%,100%{opacity:0}}
+.typing-real-input{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;cursor:text;z-index:2;font-size:16px;caret-color:transparent}
+.typing-real-input:focus{outline:0}
+/* Keep the original ‘여백’ visible; each appended glyph expands the line around the viewport center. */
+.typing-suffix{display:none;font:inherit;white-space:pre;pointer-events:none}
+.typing-screen.is-complete .typing-entry{position:absolute;top:50%;left:50%;width:max-content;min-width:0;max-width:none;gap:0;justify-content:center;transform:translate(-50%,-50%) scale(var(--typing-scale,1));transform-origin:center center;transition:transform 420ms cubic-bezier(.2,.75,.25,1);cursor:default}
+.typing-screen.is-complete .typing-suffix{display:inline-flex;align-items:center;font:260 clamp(36px,5vw,74px)/1.3 Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:-.065em}
+.typing-screen.is-complete .typing-real-input{display:none}
+.typing-suffix-char{display:inline-block;white-space:pre;opacity:0;animation:typing-append 170ms ease-out forwards}
+@keyframes typing-append{from{opacity:0}to{opacity:1}}
+.typing-screen.is-finished .typing-caret{visibility:hidden;animation:none}
+/* Accessible announcement; the visual question is built from the original input glyphs. */
+.typing-question{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+
+.typing-hint{position:absolute;bottom:clamp(30px,6vh,60px);left:var(--edge);right:var(--edge);margin:0;text-align:center;color:#999;font:260 clamp(11px,1.1vw,14px)/1.5 Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:.02em;pointer-events:none}
+.typing-enter{appearance:none;border:0;background:none;color:#777;font:260 clamp(12px,1.25vw,15px)/1.5 Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:.08em;position:absolute;bottom:clamp(30px,6vh,60px);left:50%;transform:translateX(-50%);padding:0;cursor:pointer}
+.typing-enter:hover{color:#000}
+.typing-enter[hidden],.typing-hint[hidden],.typing-next[hidden]{display:none!important}
+.typing-next{position:absolute;right:var(--edge);bottom:clamp(20px,3vw,32px);z-index:6;background:#fff;color:#000;border:1px solid #000;width:clamp(68px,6vw,84px);height:46px;display:flex;align-items:center;justify-content:center;padding:0;font-family:Arial,sans-serif;font-size:25px;cursor:pointer}
+.typing-next:hover{background:#000;color:#fff}
+@media(max-width:650px){.typing-letters{font-size:clamp(36px,9vw,55px)}.typing-screen.is-complete .typing-suffix{font-size:clamp(36px,9vw,55px)}.typing-caret{width:12px;height:clamp(43px,9vw,54px)}}
+@media(prefers-reduced-motion:reduce){.typing-caret{animation:none}.typing-screen.is-complete .typing-entry{transition:none}.typing-suffix-char{animation:none;opacity:1}}
+
+
+/* Minimal interlude before the dot experiment */
+.breathing-screen{background:#fff;color:#000;cursor:pointer;user-select:none;touch-action:manipulation}
+.breathing-title{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:0 var(--edge);font-family:Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:260;font-size:clamp(34px,5.2vw,76px);line-height:1.3;letter-spacing:-.055em;text-align:center;pointer-events:none}
+.breathing-screen:focus-visible{outline:2px solid #000;outline-offset:-12px}
+
+/* Chapter 02 — every click leaves a mark at its actual location */
+.dot-screen{background:#fff;color:#000;cursor:crosshair;touch-action:manipulation;user-select:none}
+.dot-marks{position:absolute;inset:0;z-index:4;pointer-events:none}
+.dot-mark{position:absolute;width:24px;height:24px;border-radius:50%;background:#000;transform:translate(-50%,-50%) scale(0);animation:dot-pop 380ms cubic-bezier(.2,.8,.25,1) forwards;pointer-events:none}
+@keyframes dot-pop{to{transform:translate(-50%,-50%) scale(1)}}
+.dot-hint{position:absolute;bottom:clamp(30px,6vh,60px);left:0;right:0;text-align:center;color:#999;font:260 clamp(11px,1.1vw,14px)/1.5 Jibaek,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:.03em;pointer-events:none}
+.dot-next{position:absolute;right:var(--edge);bottom:clamp(20px,3vw,32px);z-index:5;background:#fff;color:#000;border:1px solid #000;width:clamp(68px,6vw,84px);height:46px;display:flex;align-items:center;justify-content:center;padding:0;font-family:Arial,sans-serif;font-size:25px;cursor:pointer}
+.dot-next:hover{background:#000;color:#fff}
+.dot-next[hidden]{display:none!important}
+/* The marks remain visible while they travel into their horizontal composition. */
+.dot-transition-layer{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:visible}
+.dot-transition-mark{position:absolute;width:24px;height:24px;margin:0;background:#000;border-radius:50%;transform:translate(-50%,-50%);will-change:left,top,width,height}
+.dot-screen.is-aligning .dot-marks{opacity:0}
+.dot-screen.is-aligning .dot-hint,.dot-screen.is-aligning .dot-next{visibility:hidden}
+.app.hide-progress .progress{visibility:hidden;opacity:0}
+@media(prefers-reduced-motion:reduce){.dot-mark{animation:none;transform:translate(-50%,-50%) scale(1)}}
+
+
+/* Fourth screen: align all marks in a row and adjust size only. */
+.composition-space{position:absolute;left:var(--edge);right:var(--edge);top:clamp(180px,24vh,230px);bottom:clamp(145px,20vh,188px);cursor:default;touch-action:none;user-select:none;overflow:visible}
+.composition-dot{appearance:none;position:absolute;display:block;padding:0;margin:0;border:0;border-radius:50%;background:#000;color:#000;transform:translate(-50%,-50%);cursor:pointer;touch-action:none;transition:width 80ms linear,height 80ms linear;outline:none!important;box-shadow:none!important}
+.composition-dot.is-selected{cursor:pointer;outline:none!important;box-shadow:none!important}
+.composition-dot:focus,.composition-dot:focus-visible,.composition-dot:active{outline:none!important;box-shadow:none!important;border:none!important}
+.composition-space.is-resizing .composition-dot{cursor:ew-resize}
+.composition-message{position:absolute;z-index:5;top:22%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - var(--edge)*2);margin:0;text-align:center;font-size:clamp(14px,1.55vw,19px);font-weight:260;line-height:1.8;letter-spacing:-.035em;word-break:keep-all;pointer-events:none}
+.composition-controls{white-space:pre-wrap;position:absolute;z-index:5;left:var(--edge);right:var(--edge);bottom:clamp(85px,11vh,120px);margin:0;text-align:center;font-size:clamp(11px,1.05vw,13px);font-weight:120;line-height:1.8;letter-spacing:-.02em;color:#777;pointer-events:none;word-break:keep-all}
+
+.rhythm-space{position:absolute;left:var(--edge);right:var(--edge);top:clamp(205px,27vh,250px);bottom:clamp(150px,20vh,190px);cursor:default;touch-action:none;user-select:none;overflow:visible}
+.rhythm-dot{appearance:none;position:absolute;display:block;padding:0;margin:0;border:0;border-radius:50%;background:#000;transform:translate(-50%,-50%);transition:left .48s cubic-bezier(.18,.8,.2,1);cursor:grab;touch-action:none;outline:none!important;box-shadow:none!important;z-index:1}.rhythm-dot:focus-visible{outline:none!important}.rhythm-dot.is-dragging{transition:none;cursor:grabbing;z-index:2}.composition-space.is-transferring .composition-dot{visibility:hidden}
+.rhythm-message{position:absolute;z-index:5;top:20%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - var(--edge)*2);margin:0;text-align:center;font-size:clamp(14px,1.55vw,19px);font-weight:260;line-height:1.8;letter-spacing:-.035em;word-break:keep-all;pointer-events:none}
+.rhythm-controls{white-space:pre-wrap;position:absolute;z-index:5;left:var(--edge);right:var(--edge);bottom:clamp(85px,11vh,120px);margin:0;text-align:center;font-size:clamp(11px,1.05vw,13px);font-weight:120;line-height:1.8;letter-spacing:-.02em;color:#777;pointer-events:none;word-break:keep-all}
+@media(max-width:650px){.rhythm-space{left:var(--edge);right:var(--edge);top:170px;bottom:128px}.rhythm-message{top:18%;font-size:clamp(13px,3.65vw,16px);line-height:1.75}.rhythm-controls{bottom:92px;font-size:11px;line-height:1.7}}
+
+/* Sixth screen: invisible snap grid, made visible only through the squares' positions. */
+.grid-message{position:absolute;top:20%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - var(--edge)*2);margin:0;font-size:clamp(14px,1.55vw,19px);font-weight:260;line-height:1.8;letter-spacing:-.035em;text-align:center;word-break:keep-all;pointer-events:none}
+.grid-space{position:absolute;left:var(--edge);right:var(--edge);top:clamp(205px,27vh,250px);bottom:clamp(150px,20vh,190px);touch-action:none;user-select:none;cursor:default;overflow:visible}
+.grid-square{appearance:none;position:absolute;display:block;margin:0;padding:0;border:0;background:#000;border-radius:0;transform:translate(-50%,-50%);cursor:grab;touch-action:none;outline:none!important;box-shadow:none!important;transition:left 90ms ease-out,top 90ms ease-out;z-index:1}
+.grid-square:focus,.grid-square:focus-visible,.grid-square:active{outline:none!important;box-shadow:none!important}
+.grid-square.is-dragging{cursor:grabbing;z-index:3;transition:left 45ms ease-out,top 45ms ease-out}
+.grid-controls{position:absolute;left:var(--edge);right:var(--edge);bottom:clamp(85px,11vh,120px);margin:0;color:#777;text-align:center;font-size:clamp(11px,1.05vw,13px);font-weight:120;line-height:1.8;letter-spacing:-.02em;pointer-events:none;word-break:keep-all}
+@media(max-width:650px){.grid-space{top:170px;bottom:128px}.grid-message{top:18%;font-size:clamp(13px,3.65vw,16px);line-height:1.75}.grid-controls{bottom:92px;font-size:11px;line-height:1.7}}
+
+@media(max-width:650px){.composition-space{left:var(--edge);right:var(--edge);top:155px;bottom:125px}.composition-message{top:20%;font-size:clamp(13px,3.65vw,16px);line-height:1.75}.composition-controls{bottom:92px;font-size:11px;line-height:1.7}}
+
+/* Accessible motion support */
+@media(prefers-reduced-motion:reduce){.word,.btn{transition:none!important}}
+@media(max-width:650px){
+ .progress{top:28px}
+ .intro-guide{bottom:32px;font-size:clamp(11px,3vw,14px);max-width:340px;margin:0 auto}
+ .stage-label,.erosion-info{top:108px;right:var(--edge)}
+ .shape-wrap{left:2vw;right:2vw;top:27%;bottom:18%}
+ .shape-help{bottom:18%}
+ .intro-line{font-size:clamp(17px,4.9vw,28px)}
+ .footer{bottom:20px;align-items:end}
+ .instructions{font-size:10px;max-width:195px}
+ .footer-actions{max-width:54%;gap:6px}
+ .btn{min-height:38px;padding:9px 10px;font-size:10px}
+ .stage-label p{max-width:280px;font-size:11px}
+ .erosion-info p{font-size:11px}
+ .question-content{top:47%}
+ .question-heading{font-size:clamp(20px,5.1vw,29px);line-height:1.6}
+ .question-description{font-size:clamp(11px,3.25vw,14px);margin-top:18px}
+ .answer-field{width:max-content;max-width:100%;margin-top:clamp(40px,8vh,74px);gap:7px}
+ .answer-paren{font-size:clamp(40px,9vw,62px)}
+ .answer-input{font-size:clamp(16px,4vw,22px);min-height:4.2em}
+ .question-next{min-height:42px;width:66px;font-size:22px}
+ .voices-body{top:106px;bottom:115px}
+ .voices-summary{margin-bottom:24px}
+ .voices-list{grid-template-columns:1fr;gap:10px}
+ .voice-item{min-height:135px}
+ .voices-detail{font-size:10px;max-width:57%}
+ .hud-index{display:none}
+}
+
+/* Minimal experiment controls: navigation on the right, reset anchored to screen centre. */
+.experiment-footer{justify-content:flex-end;align-items:center}
+.experiment-footer .experiment-reset{position:absolute;left:50%;transform:translateX(-50%)}
+.experiment-footer .experiment-next{width:clamp(68px,6vw,84px);min-height:46px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:25px;line-height:1}
+.experiment-footer .experiment-next span{transform:translateY(-1px)}
+@media(max-width:650px){.experiment-footer .experiment-next{width:66px;min-height:42px;font-size:22px}}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="progress" aria-hidden="true">
+    <div class="progress-piece on"></div><div class="progress-piece off"></div><div class="progress-piece off"></div><div class="progress-piece off"></div><div class="progress-piece off"></div><div class="progress-piece off"></div><div class="progress-piece off"></div><div class="progress-piece off"></div><div class="progress-piece off"></div>
+  </div>
+
+  <!-- 00: Intro -->
+  <section class="screen is-active" id="intro" aria-label="첫 번째 화면: 여백과의 첫 만남">
+    <div class="intro-white-field" id="introWhiteField" aria-hidden="true"></div>
+    <div class="intro-hit" id="introHit">
+      <div class="intro-line">
+        <span class="word a" id="introA">이곳에는</span>
+        <span class="word mid" id="introMiddle"><button type="button" class="intro-blank-btn" id="introBlank" aria-label="(여백)을 클릭하여 두 번째 페이지로 이동">(여백)</button>이</span>
+        <span class="word b" id="introB">있다.</span>
+      </div>
+    </div>
+    <p class="intro-guide">‘(여백)’을 클릭해 보세요.</p>
+  </section>
+
+  <!-- 01: Type the empty space into existence -->
+  <section class="screen typing-screen" id="typing" aria-label="두 번째 화면: 여백을 타이핑하세요">
+    <div class="typing-stage" id="typingStage">
+      <label class="typing-entry" id="typingEntry" for="typingInput">
+        <span class="typing-letters" id="typingLetters" aria-hidden="true"></span>
+        <span class="typing-suffix" id="typingSuffix" aria-hidden="true"></span>
+        <span class="typing-caret" id="typingCaret" aria-hidden="true"></span>
+        <input class="typing-real-input" id="typingInput" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" aria-label="여백을 타이핑하세요">
+      </label>
+      <div class="typing-question" id="typingQuestion" aria-live="polite">여백이란 무엇일까요?</div>
+    </div>
+    <p class="typing-hint" id="typingHint">“여백”을 타이핑하세요.</p>
+    <button class="typing-enter" id="typingEnter" type="button" aria-label="엔터를 눌러 다음 질문을 확인하세요" hidden>Enter</button>
+    <button class="typing-next" id="typingNext" data-go="breathing" type="button" aria-label="여백 느끼기 화면으로 이동" hidden><span aria-hidden="true">→</span></button>
+  </section>
+
+  <!-- Quiet interlude: begin the next experiment by clicking anywhere -->
+  <section class="screen breathing-screen" id="breathing" role="button" tabindex="0" aria-label="여백 느끼기. 클릭하면 점 실험으로 이동합니다.">
+    <h1 class="breathing-title">여백 느끼기</h1>
+  </section>
+
+  <!-- 02: Place every dot wherever the visitor clicks -->
+  <section class="screen dot-screen" id="dot" aria-label="세 번째 화면: 마우스로 여백에 점을 남기기" role="button" tabindex="0" aria-describedby="dotHint" aria-pressed="false">
+    <div class="dot-marks" id="dotMarks" aria-hidden="true"></div>
+    <p class="dot-hint" id="dotHint">click!</p>
+    <button class="dot-next" id="dotNext" type="button" aria-label="다음 실험으로 이동" hidden><span aria-hidden="true">→</span></button>
+  </section>
+
+  <!-- 04: dots align horizontally and can be resized without moving -->
+  <section class="screen" id="unfinished" aria-label="네 번째 화면: 가로로 정렬된 점의 크기를 바꾸어 여백을 조절하기">
+    <p class="composition-message">방금 만든 점들의 관계를 바꿔 보세요.<br>점의 크기에 따라 여백의 면적과 균형이 달라집니다.</p>
+    <div class="composition-space" id="shapeWrap" aria-label="크기 조절 영역: 점을 클릭해 선택한 다음 Shift를 누르고 있는 동안 마우스를 움직여 크기를 조절하세요. Shift에서 손을 떼면 크기가 고정됩니다. 점의 위치는 고정됩니다."></div>
+    <p class="composition-controls">점 클릭 후 Shift를 누른 채 마우스 이동 - 크기 / Shift를 놓으면 고정</p>
+    <div class="footer experiment-footer">
+      <button class="btn experiment-reset" type="button" id="retryShape">배치 초기화</button>
+      <button class="btn solid experiment-next" type="button" id="toRhythm" aria-label="다음 실험으로 이동"><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+
+  <section class="screen" id="rhythm" aria-label="다섯 번째 화면: 간격과 리듬으로 여백을 느끼기">
+    <p class="rhythm-message">작은 점부터 큰 점까지, 새로운 리듬이 만들어집니다.<br>간격과 순서를 바꿔 여백을 느껴 보세요.</p>
+    <div class="rhythm-space" id="rhythmWrap" aria-label="각 점을 직접 잡고 좌우로 드래그하면 간격이 변하고, 다른 점을 지나면 순서도 바뀝니다."></div>
+    <p class="rhythm-controls">점을 잡고 좌우로 드래그 - 간격 조절 / 다른 점을 지나면 - 순서 변경</p>
+    <div class="footer experiment-footer">
+      <button class="btn solid experiment-next" type="button" id="toGrid" aria-label="다음 실험으로 이동"><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+
+  <!-- 06: previous dots morph into squares and snap to a hidden grid -->
+  <section class="screen" id="grid" aria-label="여섯 번째 화면: 보이지 않는 그리드와 사각형 배치하기">
+    <p class="grid-message">사각형을 움직여 나만의 여백을 느껴보세요.</p>
+    <div class="grid-space" id="gridWrap" aria-label="사각형 배치 영역: 사각형을 클릭한 채 상하좌우로 이동하면 보이지 않는 그리드에 맞춰 배치됩니다."></div>
+    <p class="grid-controls">사각형 클릭 후 드래그</p>
+    <div class="footer experiment-footer">
+      <button class="btn experiment-reset" type="button" id="resetGrid">배치 초기화</button>
+      <button class="btn solid experiment-next" type="button" data-go="erosion" aria-label="다음 실험으로 이동"><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+
+  <!-- 02: erode blackness into white -->
+  <section class="screen erosion" id="erosion" aria-label="두 번째 실험: 여백의 침식">
+    <canvas class="erosion-canvas" id="erosionCanvas" aria-label="검은 화면을 마우스로 움직이고 클릭하면 흰 여백이 만들어집니다."></canvas>
+    <div class="erosion-info"><div>02 — EROSION</div><h1>여백의 침식</h1><p>검은 공간을 지워서 여백을 만드세요.<br>마우스를 움직이면 길이 생기고, 클릭하면 여백이 번집니다.</p></div>
+    <div class="footer"><div class="footer-left"><p class="counter">03 / 03 — ABSENCE</p><p class="instructions">지워진 곳에서 어떤 형태가 보이나요?</p></div>
+      <div class="footer-actions"><button class="btn" type="button" id="resetCanvas">다시 채우기</button><button class="btn" type="button" id="saveCanvas">이미지 저장 ↓</button><button class="btn solid" type="button" data-go="question">의견 남기기 →</button></div>
+    </div>
+  </section>
+
+
+  <!-- 05: Your interpretation, before the collective responses -->
+  <section class="screen" id="question" aria-label="마지막 페이지 직전: 당신이 생각하는 여백">
+    <div class="question-content">
+      <h1 class="question-heading">당신이 생각하는 '여백'이란 무엇인가요?</h1>
+      <p class="question-description">정답은 없습니다. 비어 있다는 것은 무엇이든 존재할 수 있다는 뜻입니다.</p>
+      <label class="answer-field" id="answerField" for="answerInput">
+        <span class="answer-paren" aria-hidden="true">(</span>
+        <span class="answer-inner">
+          <textarea class="answer-input" id="answerInput" maxlength="220" rows="2" spellcheck="false" aria-label="내가 생각하는 여백에 관한 의견을 입력하세요"></textarea>
+          <span class="answer-faux-caret" aria-hidden="true"></span>
+        </span>
+        <span class="answer-paren" aria-hidden="true">)</span>
+      </label>
+    </div>
+    <div class="footer question-footer">
+      <button class="btn solid question-next" type="button" id="submitAnswer" aria-label="의견을 저장하고 다음 페이지로 이동"><span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+
+  <!-- The final page: answers saved in this browser -->
+  <section class="screen" id="voices" aria-label="마지막 화면: 여백에 남겨진 의견들">
+    <div class="voices-body">
+      <p class="voices-kicker">( COLLECTIVE IMAGINATION )</p>
+      <h1 class="voices-heading">여백에 남겨진 생각들</h1>
+      <p class="voices-summary" id="voicesSummary">서로 다른 생각이 여백을 채웁니다.</p>
+      <div class="voices-list" id="voicesList" aria-live="polite"></div>
+    </div>
+    <div class="footer voices-footer">
+      <p class="voices-detail" id="voicesDetail">이 브라우저에서 기록된 의견을 모아 봅니다.</p>
+      <div class="footer-actions"><button class="btn solid" type="button" id="restartFromVoices">처음부터 ↺</button></div>
+    </div>
+  </section>
+</main>
+<script>
+(()=>{
+  'use strict';
+  const app=document.getElementById('app');
+  const screens=['intro','typing','breathing','dot','unfinished','rhythm','grid','erosion','question','voices'];
+  const progress=[...document.querySelectorAll('.progress-piece')];
+  let current='intro';
+  let canvasReady=false;
+  const $=id=>document.getElementById(id);
+
+  function go(id){
+    if(!screens.includes(id)) return;
+    current=id;
+    for(const name of screens){
+      const el=$(name);
+      el.classList.toggle('is-active',name===id);
+      el.setAttribute('aria-hidden',String(name!==id));
+    }
+    app.classList.toggle('dark',id==='erosion'||id==='question');
+    app.classList.toggle('hide-progress',id==='typing'||id==='breathing'||id==='dot');
+    const n=screens.indexOf(id);
+    // Keep earlier segments solid; each next page fills one more dashed segment.
+    progress.forEach((el,i)=>{const filled=i<=n;el.classList.toggle('on',filled);el.classList.toggle('off',!filled);});
+    if(id==='typing') resetTyping();
+    if(id==='dot') resetDot();
+    if(id==='erosion') requestAnimationFrame(()=>{resizeCanvas(); if(!canvasReady){clearCanvas();canvasReady=true;}});
+    if(id==='unfinished') requestAnimationFrame(startComposition);
+    if(id==='intro'&&typeof resetIntro==='function')resetIntro();
+    if(id==='voices')renderVoices();
+  }
+  const breathingScreen=$('breathing');
+  breathingScreen.addEventListener('click',()=>{if(current==='breathing')go('dot');});
+  breathingScreen.addEventListener('keydown',e=>{
+    if(current==='breathing'&&(e.key==='Enter'||e.key===' ')){
+      e.preventDefault();go('dot');
+    }
+  });
+  document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>go(el.getAttribute('data-go'))));
+  function restartExperience(){canvasReady=false;go('intro');}
+  $('restartFromVoices').addEventListener('click',restartExperience);
+
+  // Individual visitor answers are kept locally until a shared backend is connected.
+  const answerInput=$('answerInput'),answerField=$('answerField');
+  const answerInner=answerField.querySelector('.answer-inner');
+  // Let the parentheses start close together and expand with the text's actual
+  // typographic width; cap the field at the available viewport width.
+  const answerMeasure=document.createElement('span');
+  answerMeasure.setAttribute('aria-hidden','true');
+  answerMeasure.style.cssText='position:absolute;left:-99999px;top:-99999px;visibility:hidden;pointer-events:none;white-space:pre;';
+  document.body.appendChild(answerMeasure);
+  function resizeAnswerHeight(){
+    const styles=getComputedStyle(answerInput);
+    answerInput.style.height='auto';
+    answerInput.style.height=Math.min(answerInput.scrollHeight,Math.max(130,parseFloat(styles.fontSize)*5.7))+'px';
+  }
+  function sizeAnswerField(){
+    const styles=getComputedStyle(answerInput);
+    answerMeasure.style.font=styles.font;
+    answerMeasure.style.letterSpacing=styles.letterSpacing;
+    const lines=answerInput.value.split('\n');
+    let length=0;
+    for(const line of lines){
+      answerMeasure.textContent=line || ' ';
+      length=Math.max(length,answerMeasure.getBoundingClientRect().width);
+    }
+    const labelStyles=getComputedStyle(answerField);
+    const gap=parseFloat(labelStyles.columnGap)||0;
+    const parens=answerField.querySelectorAll('.answer-paren');
+    const parenWidth=parens[0].getBoundingClientRect().width+parens[1].getBoundingClientRect().width;
+    const maximum=Math.max(36,Math.min(820,answerField.parentElement.clientWidth-parenWidth-gap*2-4));
+    const minimum=window.innerWidth<=650?40:56;
+    const next=Math.max(minimum,Math.min(maximum,length+20));
+    answerInner.style.setProperty('--answer-width',next.toFixed(1)+'px');
+    resizeAnswerHeight();
+  }
+  answerInner.addEventListener('transitionend',e=>{if(e.propertyName==='width')resizeAnswerHeight();});
+  window.addEventListener('resize',sizeAnswerField);
+  if(document.fonts && document.fonts.ready)document.fonts.ready.then(sizeAnswerField);
+
+  const STORAGE_KEY='blank-imagination-opinions-v1';
+  const localFallback=[];
+  function readOpinions(){
+    try{const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(data)?data.filter(x=>typeof x==='string').slice(-100):[];}
+    catch(_){return localFallback.slice();}
+  }
+  async function fetchSharedOpinions(){
+    if(!/^https?:$/.test(location.protocol))return null;
+    try{
+      const response=await fetch('./api/opinions',{headers:{Accept:'application/json'},cache:'no-store'});
+      if(!response.ok || !(response.headers.get('content-type')||'').includes('application/json'))return null;
+      const data=await response.json();
+      return Array.isArray(data.opinions)?data.opinions.filter(x=>typeof x==='string').slice(-200):null;
+    }catch(_){return null;}
+  }
+  async function saveOpinion(){
+    const answer=answerInput.value.trim().slice(0,220);
+    if(!answer)return;
+    if(/^https?:$/.test(location.protocol)){
+      try{
+        const response=await fetch('./api/opinions',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({text:answer})
+        });
+        if(response.ok)return;
+      }catch(_){/* No server API: keep a local copy below. */}
+    }
+    const opinions=readOpinions();
+    // Avoid duplicate submission if someone navigates back through the site.
+    if(!opinions.includes(answer))opinions.push(answer);
+    const trimmed=opinions.slice(-100);
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(trimmed));}
+    catch(_){localFallback.splice(0,localFallback.length,...trimmed);}
+  }
+  async function renderVoices(){
+    const list=$('voicesList');
+    list.replaceChildren();
+    const info=document.createElement('p');info.className='voices-empty';info.textContent='의견을 불러오고 있습니다.';list.append(info);
+    const shared=await fetchSharedOpinions();
+    if(current!=='voices')return;
+    const opinions=shared===null?readOpinions():shared;
+    $('voicesDetail').textContent=shared===null?'이 버전에서는 이 브라우저에 저장된 의견만 표시됩니다.':'여러 사람이 남긴 의견이 함께 표시됩니다.';
+    list.replaceChildren();
+    $('voicesSummary').textContent=opinions.length?`${opinions.length}개의 서로 다른 생각이 이 공간에 머물고 있습니다.`:'서로 다른 생각이 여백을 채웁니다.';
+    if(!opinions.length){
+      const empty=document.createElement('p');empty.className='voices-empty';empty.textContent='아직 기록된 의견이 없습니다.\n당신의 상상이 첫 번째 여백이 될 수 있습니다.';empty.style.whiteSpace='pre-line';list.append(empty);return;
+    }
+    [...opinions].reverse().forEach((content,i)=>{
+      const card=document.createElement('article');card.className='voice-item';
+      const number=document.createElement('span');number.className='voice-num';number.textContent='( '+String(opinions.length-i).padStart(2,'0')+' )';
+      const words=document.createElement('div');words.className='voice-words';words.textContent='( '+content+' )';
+      card.append(number,words);list.append(card);
+    });
+  }
+  answerInput.addEventListener('input',()=>{
+    answerField.classList.toggle('has-text',Boolean(answerInput.value));
+    sizeAnswerField();
+  });
+  sizeAnswerField();
+  $('submitAnswer').addEventListener('click',async ()=>{
+    const button=$('submitAnswer');button.disabled=true;
+    try{await saveOpinion();}finally{button.disabled=false;go('voices');}
+  });
+
+  // 00 / proximity reveals the blank, but only clicking the '(여백)' text advances.
+  const intro=$('intro'), introHit=$('introHit'), introBlank=$('introBlank'), introA=$('introA'), introB=$('introB');
+  const introMiddle=$('introMiddle'), introWhiteField=$('introWhiteField'), introGuide=document.querySelector('.intro-guide');
+  const isNarrow=()=>window.innerWidth<=650;
+  const smooth=t=>t*t*(3-2*t);
+  const limit01=n=>Math.max(0,Math.min(1,n));
+  let introLeaving=false, introTimer=null;
+  function resetIntro(){
+    if(introTimer!==null){clearTimeout(introTimer);introTimer=null;}
+    introLeaving=false;
+    introWhiteField.style.transition='none';
+    introWhiteField.style.backgroundColor='#000';
+    introA.style.left='24%';introB.style.left='76%';
+    introA.style.transition='';introB.style.transition='';
+    introA.style.color='#fff';introB.style.color='#fff';
+    if(introGuide)introGuide.style.color='#fff';
+    introMiddle.style.opacity='0';
+    introMiddle.style.transform='translate(-50%,-50%) scale(.9)';
+  }
+  function finishIntro(){
+    if(current!=='intro'||introLeaving)return;
+    introLeaving=true;
+    introWhiteField.style.transition='background-color 360ms linear';
+    introWhiteField.style.backgroundColor='#fff';
+    introA.style.transition='left 130ms ease-out,color 360ms linear';
+    introB.style.transition='left 130ms ease-out,color 360ms linear';
+    introA.style.color='#000';introB.style.color='#000';
+    if(introGuide)introGuide.style.color='#000';
+    introMiddle.style.opacity='0';
+    introTimer=setTimeout(()=>{introTimer=null;go('typing');},380);
+  }
+  function moveIntro(e){
+    if(current!=='intro'||introLeaving)return;
+    const r=intro.getBoundingClientRect();
+    const nx=(e.clientX-(r.left+r.width/2))/(r.width/2);
+    const ny=(e.clientY-(r.top+r.height/2))/(r.height/2);
+    // Normalize pointer distance from the center to match all screen sizes.
+    const distance=limit01(Math.max(Math.abs(nx),Math.abs(ny)));
+    const proximity=1-smooth(limit01(distance/.83));
+    const nearLeft=isNarrow()?30:34.5;
+    introA.style.left=(24+(nearLeft-24)*proximity).toFixed(2)+'%';
+    introB.style.left=(76-(nearLeft-24)*proximity).toFixed(2)+'%';
+    // Reveal only within the inner half of the page: invisible at a distance,
+    // then gradually gaining opacity as the cursor approaches the blank.
+    const reveal=smooth(limit01((.52-distance)/.42));
+    introMiddle.style.opacity=reveal.toFixed(3);
+    introMiddle.style.transform=`translate(-50%,-50%) scale(${(.9+.14*proximity).toFixed(3)})`;
+    // Moving inward brightens the entire screen: black (edge) → gray → white (center).
+    const brightness=Math.round(255*(1-smooth(limit01((distance-.12)/.83))));
+    introWhiteField.style.backgroundColor=`rgb(${brightness},${brightness},${brightness})`;
+    // The two outer phrases and guide invert with the background.
+    // The middle '(여백)이' intentionally retains its original black color.
+    const textBrightness=255-brightness;
+    introA.style.color=`rgb(${textBrightness},${textBrightness},${textBrightness})`;
+    introB.style.color=`rgb(${textBrightness},${textBrightness},${textBrightness})`;
+    if(introGuide)introGuide.style.color=`rgb(${textBrightness},${textBrightness},${textBrightness})`;
+    // Pointer proximity is visual only; the viewer must click the text to advance.
+  }
+  intro.addEventListener('pointermove',moveIntro);
+  // Only the text '(여백)' acts as a real button; all other clicks do nothing.
+  introBlank.addEventListener('click',finishIntro);
+  introBlank.addEventListener('focus',()=>{
+    const r=intro.getBoundingClientRect();
+    moveIntro({clientX:r.left+r.width/2,clientY:r.top+r.height/2});
+  });
+  resetIntro();
+
+  // 01 / Center-anchored typing: the sentence stays centered as new glyphs
+  // append after the original '여백' and push that word to the left.
+  const typingScreen=$('typing'),typingInput=$('typingInput'),typingLetters=$('typingLetters');
+  const typingHint=$('typingHint'),typingEnter=$('typingEnter'),typingNext=$('typingNext');
+  const typingQuestion=$('typingQuestion'),typingSuffix=$('typingSuffix');
+  const typingEntry=$('typingEntry'),typingCaret=$('typingCaret'),typingStage=$('typingStage');
+  const typingQuestionContent='여백이란 무엇일까요?';
+  const typingTail=[...'이란 무엇일까요?'];
+  let typingDone=false,typingQuestionTimer=null;
+  function resetTyping(){
+    if(typingQuestionTimer!==null){clearTimeout(typingQuestionTimer);typingQuestionTimer=null;}
+    typingDone=false;
+    typingScreen.classList.remove('is-complete','is-finished');
+    typingEntry.style.removeProperty('--typing-anchor');
+    typingEntry.style.removeProperty('--typing-scale');
+    typingInput.disabled=false;
+    typingInput.value='';
+    typingLetters.textContent='';
+    typingSuffix.replaceChildren();
+    typingQuestion.textContent='';
+    typingHint.hidden=false;
+    typingEnter.hidden=true;
+    typingNext.hidden=true;
+    // Keep the desktop ready to type; on mobile the visitor may tap the cursor.
+    if(window.matchMedia('(pointer:fine)').matches){
+      requestAnimationFrame(()=>{if(current==='typing')typingInput.focus({preventScroll:true});});
+    }
+  }
+  typingInput.addEventListener('input',()=>{
+    if(typingDone)return;
+    typingLetters.textContent=typingInput.value;
+    const ready=typingInput.value==='여백';
+    typingHint.hidden=ready;
+    typingEnter.hidden=!ready;
+  });
+  function submitTyping(){
+    if(current!=='typing'||typingDone||typingInput.value!=='여백')return;
+    typingDone=true;
+    // Keep the growing phrase anchored to the stage's horizontal center.
+    // Existing letters drift left by half the added text width while the
+    // newly typed suffix grows to the right.
+    const stageRect=typingStage.getBoundingClientRect();
+    const initialSize=parseFloat(getComputedStyle(typingLetters).fontSize)||48;
+    // Measure the complete phrase to keep every glyph visible on smaller screens.
+    const meter=document.createElement('span');
+    meter.className='typing-letters';
+    meter.textContent=typingQuestionContent;
+    Object.assign(meter.style,{position:'fixed',left:'-9999px',top:'0',width:'max-content',visibility:'hidden',fontSize:initialSize+'px'});
+    document.body.appendChild(meter);
+    const finalWidth=meter.getBoundingClientRect().width+typingCaret.getBoundingClientRect().width+8;
+    meter.remove();
+    // Symmetrical safe margins keep centered text readable on mobile.
+    const safeMargin=window.innerWidth<=650?16:Math.max(24,window.innerWidth*.035);
+    const usableWidth=Math.max(1,stageRect.width-2*safeMargin);
+    const finalScale=Math.min(1,usableWidth/Math.max(1,finalWidth));
+    typingEntry.style.setProperty('--typing-scale',finalScale.toFixed(4));
+    typingInput.blur();
+    typingInput.disabled=true;
+    typingScreen.classList.add('is-complete');
+    typingHint.hidden=true;
+    typingEnter.hidden=true;
+    typingNext.hidden=true;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function appendLetter(i){
+      if(current!=='typing'||!typingDone)return;
+      if(i>=typingTail.length){
+        typingScreen.classList.add('is-finished');
+        typingQuestion.textContent=typingQuestionContent;
+        typingNext.hidden=false;
+        typingQuestionTimer=null;
+        return;
+      }
+      // FLIP: animate earlier letters to their new positions as each new glyph
+      // takes up space at the right-hand end of the line.
+      const existing=[typingLetters,...typingSuffix.children];
+      const before=reduced?[]:existing.map(el=>el.getBoundingClientRect().left);
+      const span=document.createElement('span');
+      span.className='typing-suffix-char';
+      span.textContent=typingTail[i];
+      typingSuffix.appendChild(span);
+      if(!reduced){
+        existing.forEach((el,j)=>{
+          const shift=before[j]-el.getBoundingClientRect().left;
+          if(Math.abs(shift)>.6&&el.animate){
+            el.animate([{transform:`translateX(${shift.toFixed(2)}px)`},{transform:'translateX(0)'}],{duration:175,easing:'cubic-bezier(.2,.75,.25,1)'});
+          }
+        });
+      }
+      typingQuestionTimer=setTimeout(()=>appendLetter(i+1),reduced?0:115);
+    }
+    typingQuestionTimer=setTimeout(()=>appendLetter(0),reduced?0:150);
+  }
+  typingInput.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submitTyping();}
+  });
+  typingEnter.addEventListener('click',submitTyping);
+  typingScreen.addEventListener('click',e=>{
+    if(current==='typing'&&!typingDone&&!e.target.closest('button'))typingInput.focus({preventScroll:true});
+  });
+
+  // 02 / Every click leaves a dot at the pointer, including the first.
+  const dotScreen=$('dot'),dotNext=$('dotNext'),dotMarks=$('dotMarks');
+  let dotCount=0,dotAligning=false;
+  // All clicks create a dot at their own positions.
+  // All marks pass into the fourth chapter in a horizontal row, with size-only interaction.
+  const placedDots=[];
+  function resetDot(){
+    dotAligning=false;
+    dotScreen.classList.remove('is-aligning');
+    dotScreen.querySelector('.dot-transition-layer')?.remove();
+    dotNext.disabled=false;
+    dotCount=0;
+    placedDots.length=0;
+    dotScreen.classList.remove('has-dot');
+    dotScreen.setAttribute('aria-pressed','false');
+    dotScreen.setAttribute('aria-label','일곱 개 이상의 점을 만드세요. 클릭한 위치마다 점이 생성됩니다.');
+    dotMarks.replaceChildren();
+    dotNext.hidden=true;
+  }
+  function advanceDot(x,y){
+    if(current!=='dot'||dotAligning)return;
+    const bounds=dotScreen.getBoundingClientRect();
+    const radius=12;
+    let px=Math.max(radius,Math.min(bounds.width-radius,x-bounds.left));
+    let py=Math.max(radius,Math.min(bounds.height-radius,y-bounds.top));
+    dotCount++;
+    const point=document.createElement('span');
+    point.className='dot-mark';
+    point.style.left=px+'px';
+    point.style.top=py+'px';
+    dotMarks.appendChild(point);
+    if(dotCount===1){
+      dotScreen.classList.add('has-dot');
+      dotScreen.setAttribute('aria-pressed','true');
+    }
+    placedDots.push({x:px/bounds.width,y:py/bounds.height,size:24});
+    dotNext.hidden=dotCount<7;
+    if(dotCount>=7)dotScreen.setAttribute('aria-label','점 일곱 개 이상이 완성되었습니다. 오른쪽 아래 화살표로 다음 화면으로 이동할 수 있습니다.');
+  }
+  dotScreen.addEventListener('click',e=>{
+    if(e.target.closest('#dotNext')||dotAligning)return;
+    advanceDot(e.clientX,e.clientY);
+  });
+  dotScreen.addEventListener('keydown',e=>{
+    if(e.target!==dotScreen)return;
+    if(e.key==='Enter'||e.key===' '){
+      e.preventDefault();
+      const r=dotScreen.getBoundingClientRect();
+      // Keyboard users can place successive marks without a mouse.
+      const a=dotCount*2.399,dist=Math.min(r.width,r.height)*.28*Math.sqrt((dotCount%9)/9);
+      advanceDot(r.left+r.width/2+dist*Math.cos(a),r.top+r.height/2+dist*Math.sin(a));
+    }
+  });
+
+  // Align marks *before* the next page appears, with a visible motion path.
+  async function alignDotsAndAdvance(){
+    if(current!=='dot'||dotAligning||placedDots.length<7)return;
+    dotAligning=true;
+    dotNext.disabled=true;
+    // Measure the hidden composition stage without showing it to the visitor.
+    const nextScreen=$('unfinished');
+    nextScreen.style.display='block';
+    nextScreen.style.visibility='hidden';
+    nextScreen.style.pointerEvents='none';
+    const target=$('shapeWrap').getBoundingClientRect();
+    nextScreen.style.removeProperty('display');
+    nextScreen.style.removeProperty('visibility');
+    nextScreen.style.removeProperty('pointer-events');
+    const source=dotScreen.getBoundingClientRect();
+    const count=placedDots.length;
+    const margin=Math.min(.065,Math.max(.03,22/Math.max(1,target.width)));
+    const slotWidth=target.width*(1-2*margin)/count;
+    const finalSize=Math.min(24,Math.max(8,slotWidth*.72));
+    const travel=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:2400;
+    // Start moving immediately when the next button is pressed.
+    if(current!=='dot') {dotAligning=false;dotNext.disabled=false;return;}
+    const layer=document.createElement('div');
+    layer.className='dot-transition-layer';
+    layer.setAttribute('aria-hidden','true');
+    dotScreen.appendChild(layer);
+    // Draw clones at the original click positions, then animate them to the
+    // *exact same* coordinates used to render the fourth screen.
+    const animations=placedDots.map((item,i)=>{
+      const dot=document.createElement('span');
+      dot.className='dot-transition-mark';
+      const x=item.x*source.width,y=item.y*source.height;
+      const xFinal=target.left-source.left+target.width*(margin+(1-2*margin)*(i+.5)/count);
+      const yFinal=target.top-source.top+target.height*.5;
+      dot.style.left=x+'px';dot.style.top=y+'px';
+      layer.appendChild(dot);
+      if(!travel){dot.style.left=xFinal+'px';dot.style.top=yFinal+'px';dot.style.width=finalSize+'px';dot.style.height=finalSize+'px';return null;}
+      return dot.animate([
+        {left:x+'px',top:y+'px',width:'24px',height:'24px'},
+        {left:xFinal+'px',top:yFinal+'px',width:finalSize+'px',height:finalSize+'px'}
+      ],{duration:travel,easing:'cubic-bezier(.36,0,.16,1)',fill:'forwards'});
+    });
+    dotScreen.classList.add('is-aligning');
+    try{
+      if(travel)await Promise.all(animations.filter(Boolean).map(a=>a.finished.catch(()=>{})));
+      if(current==='dot')go('unfinished');
+    }finally{
+      layer.remove();
+      dotScreen.classList.remove('is-aligning');
+      dotAligning=false;
+      dotNext.disabled=false;
+    }
+  }
+  dotNext.addEventListener('click',e=>{e.stopPropagation();alignDotsAndAdvance();});
+
+  // Chapter four: same circles, evenly arranged horizontally; only sizes can change.
+  const shapeWrap=$('shapeWrap');
+  let compositionDots=[],selectedShape=-1,lastShapePointer=null,resizeMode=false;
+  const bound=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  function renderComposition(){
+    shapeWrap.replaceChildren();
+    compositionDots.forEach((item,i)=>{
+      const dot=document.createElement('button');
+      dot.type='button';dot.className='composition-dot';
+      dot.dataset.index=String(i);
+      dot.setAttribute('aria-label',`점 ${i+1}. 클릭해 선택하고 Shift 키를 누른 채 마우스를 움직여 크기 조절`);
+      shapeWrap.appendChild(dot);
+      drawCompositionDot(i);
+    });
+  }
+  function drawCompositionDot(i){
+    const item=compositionDots[i],el=shapeWrap.children[i];if(!el)return;
+    el.style.left=(item.x*100).toFixed(3)+'%';
+    el.style.top=(item.y*100).toFixed(3)+'%';
+    el.style.width=item.size.toFixed(1)+'px';el.style.height=item.size.toFixed(1)+'px';
+    el.classList.toggle('is-selected',i===selectedShape);
+  }
+  function selectComposition(i){
+    selectedShape=i;
+    for(let k=0;k<compositionDots.length;k++)drawCompositionDot(k);
+  }
+  function setCompositionResizeMode(value){
+    resizeMode=value;
+    shapeWrap.classList.toggle('is-resizing',resizeMode);
+    shapeWrap.setAttribute('aria-label',resizeMode
+      ?'Shift를 누르고 있는 동안에만 선택한 점의 크기를 마우스로 조절할 수 있습니다.'
+      :'Shift 키를 놓았습니다. 점의 크기가 고정되었습니다.');
+  }
+  function startComposition(){
+    // Every dot created on the previous page is transferred in click order.
+    // The next page starts with fixed, evenly spaced horizontal positions.
+    const count=Math.max(1,placedDots.length);
+    const width=Math.max(1,shapeWrap.clientWidth);
+    const margin=Math.min(.065,Math.max(.03,22/width));
+    const slotWidth=width*(1-2*margin)/count;
+    const baseSize=Math.min(24,Math.max(8,slotWidth*.72));
+    compositionDots=Array.from({length:count},(_,i)=>({
+      x: margin+(1-2*margin)*(i+.5)/count,
+      y: .5,
+      size: baseSize
+    }));
+    selectedShape=-1;lastShapePointer=null;
+    setCompositionResizeMode(false);
+    renderComposition();selectComposition(-1);
+  }
+  shapeWrap.addEventListener('pointerdown',e=>{
+    if(current!=='unfinished')return;
+    const hit=e.target.closest('.composition-dot');
+    if(!hit){selectComposition(-1);lastShapePointer=null;return;}
+    const i=Number(hit.dataset.index);
+    if(selectedShape===i){selectComposition(-1);lastShapePointer=null;return;}
+    selectComposition(i);
+    lastShapePointer={x:e.clientX,y:e.clientY};
+    if(e.pointerType!=='mouse'){
+      try{shapeWrap.setPointerCapture(e.pointerId);}catch(err){}
+    }
+    e.preventDefault();
+  });
+  shapeWrap.addEventListener('pointermove',e=>{
+    if(current!=='unfinished'||selectedShape<0)return;
+    if(e.pointerType!=='mouse'&&e.buttons===0)return;
+    if(!lastShapePointer){lastShapePointer={x:e.clientX,y:e.clientY};return;}
+    const dot=compositionDots[selectedShape];
+    const dx=e.clientX-lastShapePointer.x,dy=e.clientY-lastShapePointer.y;
+    if(resizeMode && e.shiftKey){
+      // Resize only while Shift is physically held. Position is always fixed.
+      dot.size=bound(dot.size+dx*.72-dy*.3,8,Math.max(110,Math.min(shapeWrap.clientWidth,shapeWrap.clientHeight)*.42));
+    }
+    lastShapePointer={x:e.clientX,y:e.clientY};
+    drawCompositionDot(selectedShape);
+  });
+  shapeWrap.addEventListener('pointerleave',()=>{lastShapePointer=null;});
+  shapeWrap.addEventListener('pointerup',e=>{
+    if(e.pointerType!=='mouse'){
+      lastShapePointer=null;
+      try{shapeWrap.releasePointerCapture(e.pointerId);}catch(err){}
+    }
+  });
+  // Keyboard accessibility: Shift + arrow keys resize the focused dot.
+  shapeWrap.addEventListener('keydown',e=>{
+    const hit=e.target.closest('.composition-dot');if(!hit)return;
+    const i=Number(hit.dataset.index),dot=compositionDots[i];
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();selectComposition(selectedShape===i?-1:i);return;}
+    const deltas={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    if(!deltas[e.key])return;
+    e.preventDefault();selectComposition(i);
+    if(e.shiftKey){
+      dot.size=bound(dot.size+deltas[e.key][0]*4-deltas[e.key][1]*4,8,180);
+      drawCompositionDot(i);
+    }
+  });
+  // Shift is a *held modifier*: keydown enables, keyup immediately freezes size.
+  document.addEventListener('keydown',e=>{
+    if(current!=='unfinished'||e.key!=='Shift')return;
+    if(e.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
+    if(!resizeMode)setCompositionResizeMode(true);
+  });
+  document.addEventListener('keyup',e=>{
+    if(e.key!=='Shift'||!resizeMode)return;
+    setCompositionResizeMode(false);
+    lastShapePointer=null;
+  });
+  window.addEventListener('blur',()=>{
+    if(resizeMode){setCompositionResizeMode(false);lastShapePointer=null;}
+  });
+
+  $('retryShape').addEventListener('click',startComposition);
+
+  // Fifth screen: directly drag each dot horizontally to set its own spacing.
+  // Crossing another dot changes the visual order, but leaves the others in place.
+  const rhythmWrap=$('rhythmWrap');
+  const rhythmPage=$('rhythm');
+  const TRANSITION_TRAVEL=2400;
+  let rhythmItems=[],rhythmOrder=[],rhythmSlots=[],rhythmScale=1;
+  let rhythmDrag=null,rhythmTransitioning=false;
+  const rhythmNodes=new Map();
+  const rhythmWidth=()=>Math.max(1,rhythmWrap.clientWidth);
+  function rhythmSize(item){return item.size*rhythmScale;}
+  function rhythmPointX(event){return event.clientX-rhythmWrap.getBoundingClientRect().left;}
+  function rhythmMinCenterGap(leftId,rightId){
+    const left=rhythmItems[leftId],right=rhythmItems[rightId];
+    return (rhythmSize(left)+rhythmSize(right))*.5 + 8;
+  }
+  function createRhythmState(){
+    const source=(compositionDots.length?compositionDots:placedDots.length?placedDots:[{size:24}]);
+    rhythmItems=source.map((dot,id)=>({id,size:dot.size}));
+    rhythmOrder=rhythmItems.map(item=>item.id).sort((a,b)=>rhythmItems[a].size-rhythmItems[b].size || a-b);
+    const width=rhythmWidth(),count=rhythmOrder.length;
+    const sum=source.reduce((total,d)=>total+d.size,0);
+    // Preserve scale differences while fitting the whole row on a narrow screen.
+    rhythmScale=Math.min(1,Math.max(.08,(width*.78-8*Math.max(0,count-1))/Math.max(1,sum)));
+    const margin=width*.085;
+    const occupied=sum*rhythmScale;
+    const spare=Math.max(0,width-2*margin-occupied);
+    const gapCount=Math.max(1,count-1);
+    // Visually weighted spacing: larger neighbouring marks breathe more.
+    const weights=Array.from({length:count-1},(_,i)=>{
+      const a=rhythmItems[rhythmOrder[i]],b=rhythmItems[rhythmOrder[i+1]];
+      return Math.sqrt((a.size+b.size)*.5)+7;
+    });
+    const weightTotal=weights.reduce((a,b)=>a+b,0)||1;
+    const gaps=weights.map(w=>spare*(w/weightTotal));
+    let x=margin+rhythmSize(rhythmItems[rhythmOrder[0]])*.5;
+    rhythmSlots=[x];
+    for(let i=1;i<count;i++){
+      const prev=rhythmItems[rhythmOrder[i-1]],next=rhythmItems[rhythmOrder[i]];
+      x+=(rhythmSize(prev)+rhythmSize(next))*.5+gaps[i-1];
+      rhythmSlots.push(x);
+    }
+    rhythmNodes.clear();rhythmWrap.replaceChildren();
+    rhythmItems.forEach(item=>{
+      const el=document.createElement('button');
+      el.type='button';el.className='rhythm-dot';el.dataset.dotId=String(item.id);
+      el.setAttribute('aria-label',`점 ${item.id+1}: 드래그해서 순서를 바꿀 수 있습니다.`);
+      const size=rhythmSize(item);
+      el.style.width=size+'px';el.style.height=size+'px';
+      rhythmWrap.append(el);rhythmNodes.set(item.id,el);
+    });
+    positionRhythmDots();
+  }
+  function positionRhythmDots(){
+    const width=rhythmWidth();
+    rhythmOrder.forEach((id,index)=>{
+      const el=rhythmNodes.get(id);
+      if(!el)return;
+      const x=rhythmSlots[index];
+      el.style.left=(x/width*100).toFixed(5)+'%';el.style.top='50%';
+      el.classList.toggle('is-dragging',rhythmDrag?.id===id);
+    });
+  }
+  // Each dot owns its real x-position. The other dots do not snap into slots
+  // when a mark is moved; only the x-order changes if two centres cross.
+  function moveRhythmDot(id,desiredX){
+    const item=rhythmItems[id],width=rhythmWidth();
+    const edge=rhythmSize(item)*.5+4;
+    const x=bound(desiredX,edge,width-edge);
+    let index=rhythmOrder.indexOf(id);
+    if(index<0)return;
+    rhythmSlots[index]=x;
+    while(index>0&&rhythmSlots[index]<rhythmSlots[index-1]){
+      [rhythmOrder[index-1],rhythmOrder[index]]=[rhythmOrder[index],rhythmOrder[index-1]];
+      [rhythmSlots[index-1],rhythmSlots[index]]=[rhythmSlots[index],rhythmSlots[index-1]];
+      index--;
+    }
+    while(index<rhythmSlots.length-1&&rhythmSlots[index]>rhythmSlots[index+1]){
+      [rhythmOrder[index],rhythmOrder[index+1]]=[rhythmOrder[index+1],rhythmOrder[index]];
+      [rhythmSlots[index],rhythmSlots[index+1]]=[rhythmSlots[index+1],rhythmSlots[index]];
+      index++;
+    }
+    positionRhythmDots();
+  }
+  function finishRhythmDrag(){
+    if(!rhythmDrag)return;
+    rhythmDrag=null;
+    positionRhythmDots();
+  }
+  rhythmWrap.addEventListener('pointerdown',e=>{
+    if(current!=='rhythm'||rhythmTransitioning)return;
+    const dot=e.target.closest('.rhythm-dot');
+    if(!dot)return; // Empty space is no longer a drag target.
+    const id=Number(dot.dataset.dotId),index=rhythmOrder.indexOf(id);
+    const x=rhythmPointX(e);
+    rhythmDrag={id,offset:x-rhythmSlots[index]};
+    rhythmWrap.setPointerCapture(e.pointerId);
+    positionRhythmDots();
+    e.preventDefault();
+  });
+  rhythmWrap.addEventListener('pointermove',e=>{
+    if(current!=='rhythm'||!rhythmDrag)return;
+    moveRhythmDot(rhythmDrag.id,rhythmPointX(e)-rhythmDrag.offset);
+  });
+  rhythmWrap.addEventListener('pointerup',finishRhythmDrag);
+  rhythmWrap.addEventListener('pointercancel',finishRhythmDrag);
+  // Keyboard access: focused dots can also move horizontally in small steps.
+  rhythmWrap.addEventListener('keydown',e=>{
+    if(current!=='rhythm'||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    const dot=e.target.closest('.rhythm-dot');if(!dot)return;
+    e.preventDefault();
+    const id=Number(dot.dataset.dotId),index=rhythmOrder.indexOf(id);
+    const step=e.shiftKey?25:10;
+    moveRhythmDot(id,rhythmSlots[index]+(e.key==='ArrowLeft'?-step:step));
+  });
+  // Fourth → fifth page: no waiting period; animate immediately into sorted destinations.
+  async function sortDotsAndAdvance(){
+    if(current!=='unfinished'||rhythmTransitioning)return;
+    rhythmTransitioning=true;
+    const button=$('toRhythm');button.disabled=true;
+    try{
+      if(current!=='unfinished')return;
+      const nextScreen=rhythmPage;
+      nextScreen.style.display='block';
+      nextScreen.style.visibility='hidden';
+      nextScreen.style.pointerEvents='none';
+      createRhythmState();
+      const target=rhythmWrap.getBoundingClientRect();
+      nextScreen.style.removeProperty('display');
+      nextScreen.style.removeProperty('visibility');
+      nextScreen.style.removeProperty('pointer-events');
+      const section=$('unfinished'),sectionRect=section.getBoundingClientRect();
+      const overlay=document.createElement('div');overlay.className='dot-transition-layer';
+      overlay.setAttribute('aria-hidden','true');section.appendChild(overlay);
+      const animations=[];
+      try{
+        for(const item of rhythmItems){
+          const sourceEl=shapeWrap.children[item.id];if(!sourceEl)continue;
+          const source=sourceEl.getBoundingClientRect();
+          const destinationIndex=rhythmOrder.indexOf(item.id);
+          const dot=document.createElement('span');dot.className='dot-transition-mark';
+          const fromX=source.left+source.width/2-sectionRect.left;
+          const fromY=source.top+source.height/2-sectionRect.top;
+          const toX=target.left-sectionRect.left+rhythmSlots[destinationIndex];
+          const toY=target.top-sectionRect.top+target.height*.5;
+          dot.style.left=fromX+'px';dot.style.top=fromY+'px';
+          dot.style.width=item.size+'px';dot.style.height=item.size+'px';
+          overlay.appendChild(dot);
+          if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+            animations.push(dot.animate([
+              {left:fromX+'px',top:fromY+'px',width:item.size+'px',height:item.size+'px'},
+              {left:toX+'px',top:toY+'px',width:rhythmSize(item)+'px',height:rhythmSize(item)+'px'}
+            ],{duration:TRANSITION_TRAVEL,delay:0,easing:'cubic-bezier(.45,0,.15,1)',fill:'forwards'}));
+          }
+        }
+        shapeWrap.classList.add('is-transferring');
+        if(animations.length)await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
+        if(current==='unfinished')go('rhythm');
+      }finally{
+        overlay.remove();shapeWrap.classList.remove('is-transferring');
+      }
+    }finally{rhythmTransitioning=false;button.disabled=false;}
+  }
+  $('toRhythm').addEventListener('click',sortDotsAndAdvance);
+
+  // Sixth page: preserve the visitor's rhythm arrangement, morph its circles
+  // in place into squares; drag and arrow moves then snap to the shared grid.
+  const gridWrap=$('gridWrap');
+  const gridPage=$('grid');
+  let gridSquares=[],gridOriginal=[],gridDrag=null,gridTransitioning=false;
+  // One common cell size is used by every square.
+  // During the circle-to-square morph, preserve the exact existing centres.
+  // Snap to the common grid only when a visitor subsequently moves a square.
+  const gridCell=()=>8;
+  function gridSize(circleDiameter){
+    const step=gridCell();
+    const available=Math.max(step,Math.floor(Math.min(gridWrap.clientWidth,gridWrap.clientHeight)/step)*step);
+    // Grow the square to fit, never shrink the diameter provided by the visitor.
+    return Math.max(step,Math.min(available,Math.ceil(circleDiameter/step)*step));
+  }
+  function gridSnap(value,extent,side){
+    const step=gridCell();
+    // Snap the left/top EDGE, not the centre; this guarantees every square's
+    // opposite edge also lies on the same invisible grid.
+    const maxIndex=Math.max(0,Math.floor((extent-side)/step));
+    const edgeIndex=Math.max(0,Math.min(maxIndex,Math.round((value-side/2)/step)));
+    return edgeIndex*step+side/2;
+  }
+  function squarePosition(item){
+    const r=gridWrap.getBoundingClientRect();
+    return {x:gridSnap(item.x,r.width,item.size),y:gridSnap(item.y,r.height,item.size)};
+  }
+  function createGridState(){
+    const sourceRect=rhythmWrap.getBoundingClientRect();
+    const targetRect=gridWrap.getBoundingClientRect();
+    gridSquares=rhythmItems.map(item=>{
+      const index=rhythmOrder.indexOf(item.id);
+      // Centre at the SAME viewport coordinate as the circle. Do not scatter
+      // or rearrange the squares during this transformation.
+      const originalX=sourceRect.left+rhythmSlots[index]-targetRect.left;
+      const originalY=sourceRect.top+sourceRect.height/2-targetRect.top;
+      const size=gridSize(rhythmSize(item));
+      // Preserve the exact centre of the circle during the morph.
+      // Only the square size rounds up to the grid cell. During subsequent
+      // user drag / keyboard movement, the common 8px grid applies.
+      return {id:item.id,size,
+        x:originalX,
+        y:originalY};
+    });
+    gridOriginal=gridSquares.map(item=>({...item}));
+    drawGridSquares();
+  }
+  function drawGridSquares(){
+    gridWrap.replaceChildren();
+    const rect=gridWrap.getBoundingClientRect();
+    gridSquares.forEach((item,i)=>{
+      const square=document.createElement('button');
+      square.type='button';square.className='grid-square';
+      square.dataset.squareId=String(item.id);
+      square.setAttribute('aria-label',`사각형 ${i+1} 이동: 드래그 또는 방향키를 사용하세요.`);
+      square.style.left=(item.x/Math.max(1,rect.width)*100)+'%';
+      square.style.top=(item.y/Math.max(1,rect.height)*100)+'%';
+      square.style.width=item.size+'px';square.style.height=item.size+'px';
+      gridWrap.appendChild(square);
+    });
+  }
+  function updateGridSquare(id){
+    const item=gridSquares.find(d=>d.id===id);
+    const el=[...gridWrap.children].find(d=>Number(d.dataset.squareId)===id);
+    if(!item||!el)return;
+    const r=gridWrap.getBoundingClientRect();
+    el.style.left=(item.x/Math.max(1,r.width)*100)+'%';
+    el.style.top=(item.y/Math.max(1,r.height)*100)+'%';
+  }
+  gridWrap.addEventListener('pointerdown',e=>{
+    if(current!=='grid'||gridTransitioning)return;
+    const square=e.target.closest('.grid-square');if(!square)return;
+    const id=Number(square.dataset.squareId),item=gridSquares.find(d=>d.id===id);
+    if(!item)return;
+    const rect=gridWrap.getBoundingClientRect();
+    gridDrag={id,offsetX:e.clientX-rect.left-item.x,offsetY:e.clientY-rect.top-item.y};
+    square.classList.add('is-dragging');
+    gridWrap.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  gridWrap.addEventListener('pointermove',e=>{
+    if(current!=='grid'||!gridDrag)return;
+    const rect=gridWrap.getBoundingClientRect();
+    const item=gridSquares.find(d=>d.id===gridDrag.id);if(!item)return;
+    item.x=gridSnap(e.clientX-rect.left-gridDrag.offsetX,rect.width,item.size);
+    item.y=gridSnap(e.clientY-rect.top-gridDrag.offsetY,rect.height,item.size);
+    updateGridSquare(item.id);
+  });
+  function finishGridDrag(e){
+    if(!gridDrag)return;
+    gridWrap.querySelector('.grid-square.is-dragging')?.classList.remove('is-dragging');
+    gridDrag=null;
+    if(e && gridWrap.hasPointerCapture(e.pointerId))gridWrap.releasePointerCapture(e.pointerId);
+  }
+  gridWrap.addEventListener('pointerup',finishGridDrag);
+  gridWrap.addEventListener('pointercancel',finishGridDrag);
+  gridWrap.addEventListener('keydown',e=>{
+    if(current!=='grid'||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+    const square=e.target.closest('.grid-square');if(!square)return;
+    e.preventDefault();
+    const id=Number(square.dataset.squareId),item=gridSquares.find(d=>d.id===id);
+    if(!item)return;
+    const steps=(e.shiftKey?3:1)*gridCell();
+    if(e.key==='ArrowLeft')item.x-=steps;
+    if(e.key==='ArrowRight')item.x+=steps;
+    if(e.key==='ArrowUp')item.y-=steps;
+    if(e.key==='ArrowDown')item.y+=steps;
+    const p=squarePosition(item);item.x=p.x;item.y=p.y;updateGridSquare(id);
+  });
+  $('resetGrid').addEventListener('click',()=>{
+    gridSquares=gridOriginal.map(item=>({...item}));drawGridSquares();
+  });
+  async function morphSquaresAndAdvance(){
+    if(current!=='rhythm'||gridTransitioning||rhythmTransitioning||rhythmDrag)return;
+    gridTransitioning=true;
+    const button=$('toGrid');button.disabled=true;
+    const motion=window.matchMedia('(prefers-reduced-motion:reduce)').matches?0:1950;
+    const gridContainer=gridPage;
+    gridContainer.style.display='block';
+    gridContainer.style.visibility='hidden';
+    gridContainer.style.pointerEvents='none';
+    createGridState();
+    gridContainer.style.removeProperty('display');
+    gridContainer.style.removeProperty('visibility');
+    gridContainer.style.removeProperty('pointer-events');
+    const sectionRect=rhythmPage.getBoundingClientRect();
+    const targetRect=gridWrap.getBoundingClientRect();
+    const layer=document.createElement('div');layer.className='dot-transition-layer';layer.setAttribute('aria-hidden','true');
+    rhythmPage.append(layer);
+    try{
+      const animations=[];
+      for(const item of gridSquares){
+        const from=rhythmNodes.get(item.id)?.getBoundingClientRect();if(!from)continue;
+        const mark=document.createElement('span');mark.className='dot-transition-mark';
+        const fx=from.left+from.width/2-sectionRect.left;
+        const fy=from.top+from.height/2-sectionRect.top;
+        // No translation while becoming a square: the centre never moves.
+        mark.style.left=fx+'px';mark.style.top=fy+'px';
+        mark.style.width=from.width+'px';mark.style.height=from.height+'px';
+        layer.appendChild(mark);
+        if(motion){
+          animations.push(mark.animate([
+            {width:from.width+'px',height:from.height+'px',borderRadius:'50%'},
+            {width:item.size+'px',height:item.size+'px',borderRadius:'0%'}
+          ],{duration:motion,delay:0,easing:'cubic-bezier(.42,0,.18,1)',fill:'forwards'}));
+        }
+      }
+      rhythmWrap.style.visibility='hidden';
+      if(animations.length)await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
+      if(current==='rhythm')go('grid');
+    }finally{
+      layer.remove();rhythmWrap.style.removeProperty('visibility');
+      button.disabled=false;gridTransitioning=false;
+    }
+  }
+  $('toGrid').addEventListener('click',morphSquaresAndAdvance);
+  window.addEventListener('resize',()=>{
+    if(current!=='grid'||gridDrag)return;
+    const r=gridWrap.getBoundingClientRect();
+    for(const item of gridSquares){
+      item.size=gridSize(item.size);
+      const p=squarePosition(item);item.x=p.x;item.y=p.y;
+    }
+    drawGridSquares();
+  });
+
+  // 02 / actual white-on-black canvas painting and click bursts
+  const canvas=$('erosionCanvas'),ctx=canvas.getContext('2d',{alpha:false});
+  let dpr=1,canvasW=0,canvasH=0,last=null, pointerInside=false;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  function resizeCanvas(){
+    const r=canvas.getBoundingClientRect();
+    const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));
+    if(w===canvasW&&h===canvasH)return;
+    let old=null;
+    if(canvasReady&&canvas.width>0&&canvas.height>0){old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;old.getContext('2d').drawImage(canvas,0,0);}
+    canvasW=w;canvasH=h;dpr=clamp(window.devicePixelRatio||1,1,2.5);
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+    if(old)ctx.drawImage(old,0,0,old.width,old.height,0,0,w,h);
+  }
+  function clearCanvas(){ctx.fillStyle='#000';ctx.fillRect(0,0,canvasW,canvasH);last=null;}
+  function position(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+  function brushWidth(){return clamp(Math.min(canvasW,canvasH)*.055,22,80);}
+  function dab(p,r){ctx.beginPath();ctx.fillStyle='#fff';ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();}
+  function drawSegment(a,b){ctx.strokeStyle='#fff';ctx.lineWidth=brushWidth();ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  function burst(point){
+    const start=performance.now();const maxRadius=clamp(Math.min(canvasW,canvasH)*.12,38,105);
+    function frame(now){
+      if(current!=='erosion')return;
+      const t=clamp((now-start)/480,0,1);dab(point,maxRadius*(1-Math.pow(1-t,3)));
+      if(t<1)requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  canvas.addEventListener('pointerenter',e=>{pointerInside=true;last=position(e);});
+  canvas.addEventListener('pointermove',e=>{
+    if(current!=='erosion')return;
+    if(e.pointerType!=='mouse'&&e.buttons===0)return;
+    const p=position(e);
+    if(last)drawSegment(last,p);else dab(p,brushWidth()/2);
+    last=p;
+  });
+  canvas.addEventListener('pointerdown',e=>{
+    if(current!=='erosion')return;
+    if(e.pointerType!=='mouse')canvas.setPointerCapture(e.pointerId);
+    const p=position(e);burst(p);last=p;
+  });
+  canvas.addEventListener('pointerup',()=>{last=null;});
+  canvas.addEventListener('pointerleave',()=>{pointerInside=false;last=null;});
+  $('resetCanvas').addEventListener('click',clearCanvas);
+  $('saveCanvas').addEventListener('click',()=>{
+    if(!canvasReady)return;
+    const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='my-blank-space.png';document.body.appendChild(a);a.click();a.remove();
+  });
+  window.addEventListener('resize',()=>{if(current==='erosion')resizeCanvas();});
+  // An intentional blank area; all controls still keyboard navigable.
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&current!=='intro')go('intro');});
+  go('intro');
+})();
+</script>
+</body>
+</html>
